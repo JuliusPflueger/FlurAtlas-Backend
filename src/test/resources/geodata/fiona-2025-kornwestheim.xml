@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:lw="http://lw-bw.de/mlr" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" numberMatched="660" numberReturned="2" timeStamp="2026-12-18T00:18:11.120Z" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LW-BW_FIONA_Flaecheninformation_ab2023/schemas/wfs/2.0/wfs.xsd http://lw-bw.de/mlr https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LW-BW_FIONA_Flaecheninformation_ab2023?service=WFS&amp;version=2.0.0&amp;request=DescribeFeatureType&amp;typeName=lw%3Av_fiona_flaecheninformation_2025 http://www.opengis.net/gml/3.2 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LW-BW_FIONA_Flaecheninformation_ab2023/schemas/gml/3.2.1/gml.xsd">
+  <wfs:boundedBy>
+    <gml:Envelope srsDimension="2" srsName="http://www.opengis.net/gml/srs/epsg.xml#3857">
+      <gml:lowerCorner>1020727.5907 6247571.4012</gml:lowerCorner>
+      <gml:upperCorner>1021137.5168 6248186.25</gml:upperCorner>
+    </gml:Envelope>
+  </wfs:boundedBy>
+  <wfs:member>
+    <lw:v_fiona_flaecheninformation_2025 gml:id="v_fiona_flaecheninformation_2025.48432">
+      <gml:boundedBy>
+        <gml:Envelope srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2">
+          <gml:lowerCorner>1020975.9016 6247571.4012</gml:lowerCorner>
+          <gml:upperCorner>1021137.5168 6247650.0274</gml:upperCorner>
+        </gml:Envelope>
+      </gml:boundedBy>
+      <lw:NC>451</lw:NC>
+      <lw:Bezeichnung>Wiesen (einschl. Streuobstwiesen)</lw:Bezeichnung>
+      <lw:Kulturartengruppe>Dauergrünland</lw:Kulturartengruppe>
+      <lw:OER-Code/>
+      <lw:FAKT-Code/>
+      <lw:FAKT-Massnahme/>
+      <lw:Antragsjahr>2025</lw:Antragsjahr>
+      <lw:geo_id>0b8d151a-6c24-4090-817f-6864fa8a73da</lw:geo_id>
+      <lw:object_id>48432</lw:object_id>
+      <lw:geom>
+        <gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2" gml:id="v_fiona_flaecheninformation_2025.48432.geom">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList>1021027.5016 6247650.0274 1020975.9016 6247621.2203 1021132.3055 6247571.4012 1021133.3566 6247578.8168 1021131.9358 6247580.2478 1021128.0248 6247583.5261 1021112.338 6247587.3513 1021086.1223 6247595.4161 1021093.6789 6247621.0765 1021131.1139 6247610.1449 1021124.7 6247590.2999 1021130.893 6247590.4634 1021134.832 6247595.9546 1021136.3323 6247604.3176 1021137.5168 6247615.0108 1021027.5016 6247650.0274</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </lw:geom>
+    </lw:v_fiona_flaecheninformation_2025>
+  </wfs:member>
+  <wfs:member>
+    <lw:v_fiona_flaecheninformation_2025 gml:id="v_fiona_flaecheninformation_2025.49187">
+      <gml:boundedBy>
+        <gml:Envelope srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2">
+          <gml:lowerCorner>1020727.5907 6248096.3748</gml:lowerCorner>
+          <gml:upperCorner>1020834.038 6248186.25</gml:upperCorner>
+        </gml:Envelope>
+      </gml:boundedBy>
+      <lw:NC>451</lw:NC>
+      <lw:Bezeichnung>Wiesen (einschl. Streuobstwiesen)</lw:Bezeichnung>
+      <lw:Kulturartengruppe>Dauergrünland</lw:Kulturartengruppe>
+      <lw:OER-Code/>
+      <lw:FAKT-Code/>
+      <lw:FAKT-Massnahme/>
+      <lw:Antragsjahr>2025</lw:Antragsjahr>
+      <lw:geo_id>82a27917-b996-4f82-bb4f-b5c23cb4a3ea</lw:geo_id>
+      <lw:object_id>49187</lw:object_id>
+      <lw:geom>
+        <gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2" gml:id="v_fiona_flaecheninformation_2025.49187.geom">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList>1020832.7409 6248096.3748 1020824.9797 6248098.4348 1020815.0384 6248101.56 1020804.8698 6248104.7617 1020795.3983 6248107.7336 1020784.8659 6248111.0426 1020773.3636 6248114.6578 1020761.7997 6248117.969 1020739.6101 6248123.6463 1020727.5907 6248126.7303 1020728.0012 6248181.8193 1020740.3471 6248182.3545 1020762.5212 6248183.2935 1020774.4272 6248183.784 1020786.1814 6248184.2901 1020796.6009 6248184.7231 1020805.716 6248185.1135 1020815.908 6248185.547 1020826.282 6248185.9801 1020834.038 6248186.25 1020832.7409 6248096.3748</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </lw:geom>
+    </lw:v_fiona_flaecheninformation_2025>
+  </wfs:member>
+</wfs:FeatureCollection>

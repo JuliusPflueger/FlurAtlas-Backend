@@ -1,0 +1,81 @@
+package com.fluratlas.geodata;
+
+import com.fluratlas.geodata.LandFeature.FeatureType;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.*;
+
+class GeoDataUseCaseTest {
+    @Test
+    void exposesConfiguredAndVerifiedReferenceYears() {
+        new ApplicationContextRunner().withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(GeoDataUseCase.class)
+                .run(context -> assertThat(context.getBean(GeoDataUseCase.class).years()).containsExactly(2025, 2024, 2023, 2022));
+    }
+
+    @Test
+    void normalizesRecordedCadastralFeature() throws Exception {
+        var document = fixture("alkis-kornwestheim.xml");
+        var member = WfsGeometryReader.descendants(document, "v_al_flurstueck").getFirst();
+        var dataset = new GeoDataUseCase.FieldDataset("https://example.invalid", "nora:v_al_flurstueck",
+                "flurstueckskennzeichen", null, "amtliche_flaeche", null);
+        var feature = GeoDataUseCase.normalize(member, dataset, FeatureType.CADASTRAL_PARCEL, null, Instant.EPOCH);
+        assertThat(feature.id()).isEqualTo("lgl-bw-alkis:08113000006967000000:null");
+        assertThat(feature.properties().parcelNumber()).isEqualTo("6967");
+        assertThat(feature.properties().municipality()).isEqualTo("Kornwestheim");
+        assertThat(feature.properties().areaSquareMeters()).isEqualByComparingTo("137");
+        assertThat(feature.properties().areaEstimated()).isFalse();
+        var point = feature.geometry().path("coordinates").get(0).get(0);
+        assertThat(point.get(0).asDouble()).isBetween(9.18, 9.19);
+        assertThat(point.get(1).asDouble()).isBetween(48.85, 48.87);
+    }
+
+    @Test
+    void validatesAgriculturalYearAndEstimatesAreaFromGeometry() throws Exception {
+        var member = WfsGeometryReader.descendants(fixture("fiona-2025-kornwestheim.xml"),
+                "v_fiona_flaecheninformation_2025").getFirst();
+        var dataset = new GeoDataUseCase.FieldDataset("https://example.invalid", "lw:v_fiona_flaecheninformation_2025",
+                "geo_id", "Antragsjahr", null, "Bezeichnung");
+        var result = GeoDataUseCase.normalize(member, dataset, FeatureType.AGRICULTURAL_FIELD, 2025, Instant.EPOCH);
+        assertThat(result.id()).endsWith(":2025");
+        assertThat(result.properties().cropCode()).isEqualTo("451");
+        assertThat(result.properties().areaEstimated()).isTrue();
+        assertThat(result.properties().areaSquareMeters()).isPositive();
+        assertThat(GeoDataUseCase.normalize(member, dataset, FeatureType.AGRICULTURAL_FIELD, 2024, Instant.EPOCH)).isNull();
+        assertThat(new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid",
+                Map.of(2025, dataset, 2024, dataset))).years()).containsExactly(2025, 2024);
+    }
+
+    @Test
+    void rejectsInvalidBoundsAndReturnsEmptyCoverageOutsideRegion() {
+        for (String invalid : new String[]{"", "1,2,3,4,5", "NaN,48.86,9.19,48.87",
+                "9.19,48.86,9.18,48.87", "9.18,48.87,9.19,48.86", "8,48,9,49"}) {
+            assertThatThrownBy(() -> BoundingBox.parse(invalid)).isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("400");
+        }
+        var service = new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid", Map.of()));
+        var distant = BoundingBox.parse("0,40,.01,40.01");
+        assertThat(service.viewport(FeatureType.CADASTRAL_PARCEL, null, distant).features()).isEmpty();
+    }
+
+    @Test
+    void rejectsUnexpectedProviderResponseAndBlocksDtd() {
+        var service = new GeoDataUseCase(new GeoDataUseCase.Settings("file:/tmp/unavailable-provider", Map.of()));
+        assertThatThrownBy(() -> service.viewport(FeatureType.CADASTRAL_PARCEL, null,
+                BoundingBox.parse("9.18,48.86,9.19,48.87"))).hasMessageContaining("502");
+        assertThatThrownBy(() -> WfsGeometryReader.document("<!DOCTYPE x><x/>".getBytes()))
+                .hasMessageContaining("DOCTYPE");
+    }
+
+    private org.w3c.dom.Element fixture(String name) throws Exception {
+        try (var stream = getClass().getResourceAsStream("/geodata/" + name)) {
+            return WfsGeometryReader.document(stream.readAllBytes());
+        }
+    }
+}

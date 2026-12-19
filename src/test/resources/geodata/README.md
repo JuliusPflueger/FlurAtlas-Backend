@@ -1,0 +1,1 @@
+Recorded WFS GetFeature responses from December 18, 2026. Data sources LGL-BW (2026) and MLR Baden-Württemberg (2026), dl-de/by-2-0. APIS, options and attribution are documented in the project geodata notes.

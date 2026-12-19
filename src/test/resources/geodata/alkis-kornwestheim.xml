@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:nora="http://nora-prod.lgl.bwl.de/nora" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" numberMatched="1371" numberReturned="2" timeStamp="2026-12-18T00:14:56.305Z" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS/schemas/wfs/2.0/wfs.xsd http://nora-prod.lgl.bwl.de/nora https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS?service=WFS&amp;version=2.0.0&amp;request=DescribeFeatureType&amp;typeName=nora%3Av_al_flurstueck http://www.opengis.net/gml/3.2 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS/schemas/gml/3.2.1/gml.xsd">
+  <wfs:boundedBy>
+    <gml:Envelope srsDimension="2" srsName="http://www.opengis.net/gml/srs/epsg.xml#3857">
+      <gml:lowerCorner>1022138.372853 6250864.1464059</gml:lowerCorner>
+      <gml:upperCorner>1022493.4404185 6250918.4277583</gml:upperCorner>
+    </gml:Envelope>
+  </wfs:boundedBy>
+  <wfs:member>
+    <nora:v_al_flurstueck gml:id="v_al_flurstueck.54e68e90-9178-47d1-b7a2-303dd577cb7d">
+      <gml:boundedBy>
+        <gml:Envelope srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2">
+          <gml:lowerCorner>1022138.372853 6250878.7143086</gml:lowerCorner>
+          <gml:upperCorner>1022163.3058032 6250918.4277583</gml:upperCorner>
+        </gml:Envelope>
+      </gml:boundedBy>
+      <nora:gml_id>DEBWL0010001q51a</nora:gml_id>
+      <nora:flurstueckskennzeichen>08113000006967000000</nora:flurstueckskennzeichen>
+      <nora:gemarkung_id>1130</nora:gemarkung_id>
+      <nora:gemarkung_name>Kornwestheim</nora:gemarkung_name>
+      <nora:flurnummer>0</nora:flurnummer>
+      <nora:zaehler>6967</nora:zaehler>
+      <nora:nenner>0</nora:nenner>
+      <nora:folgenummer>0</nora:folgenummer>
+      <nora:flurstueckstext>6967</nora:flurstueckstext>
+      <nora:amtliche_flaeche>137</nora:amtliche_flaeche>
+      <nora:gemeinde_id>8118046</nora:gemeinde_id>
+      <nora:gemeinde_name>Kornwestheim</nora:gemeinde_name>
+      <nora:ist_gebucht>DEBWL0010001qS28</nora:ist_gebucht>
+      <nora:vorgaenger>DEBWL0010001q51a</nora:vorgaenger>
+      <nora:beginn>2025-09-22T13:15:55Z</nora:beginn>
+      <nora:geom>
+        <gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2" gml:id="v_al_flurstueck.54e68e90-9178-47d1-b7a2-303dd577cb7d.geom">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList>1022138.372853 6250883.1441486 1022151.2927342 6250878.7143086 1022153.6005552 6250885.4820513 1022146.4279151 6250887.9498323 1022147.6047527 6250891.4021463 1022148.7816276 6250894.8696823 1022149.9432543 6250898.3068144 1022157.1311151 6250895.8542118 1022157.8495365 6250897.9986317 1022150.6920635 6250900.4663835 1022151.8689046 6250903.9187019 1022153.0457467 6250907.3710216 1022154.2074495 6250910.8385998 1022155.3842935 6250914.2909219 1022162.5721298 6250911.8230893 1022163.3058032 6250913.997918 1022150.4010513 6250918.4277583 1022138.372853 6250883.1441486</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </nora:geom>
+    </nora:v_al_flurstueck>
+  </wfs:member>
+  <wfs:member>
+    <nora:v_al_flurstueck gml:id="v_al_flurstueck.7ddfc306-5976-4e27-b1c2-1e8b3cf1a0b8">
+      <gml:boundedBy>
+        <gml:Envelope srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2">
+          <gml:lowerCorner>1022458.3473637 6250864.1464059</gml:lowerCorner>
+          <gml:upperCorner>1022493.4404185 6250890.5987411</gml:upperCorner>
+        </gml:Envelope>
+      </gml:boundedBy>
+      <nora:gml_id>DEBWL0010001q3tV</nora:gml_id>
+      <nora:flurstueckskennzeichen>08113000003525000700</nora:flurstueckskennzeichen>
+      <nora:gemarkung_id>1130</nora:gemarkung_id>
+      <nora:gemarkung_name>Kornwestheim</nora:gemarkung_name>
+      <nora:flurnummer>0</nora:flurnummer>
+      <nora:zaehler>3525</nora:zaehler>
+      <nora:nenner>7</nora:nenner>
+      <nora:folgenummer>0</nora:folgenummer>
+      <nora:flurstueckstext>3525/7</nora:flurstueckstext>
+      <nora:amtliche_flaeche>340</nora:amtliche_flaeche>
+      <nora:gemeinde_id>8118046</nora:gemeinde_id>
+      <nora:gemeinde_name>Kornwestheim</nora:gemeinde_name>
+      <nora:ist_gebucht>DEBWL0010001qMUE</nora:ist_gebucht>
+      <nora:vorgaenger>DEBWL0010001q3tV</nora:vorgaenger>
+      <nora:beginn>2025-06-03T05:59:20Z</nora:beginn>
+      <nora:geom>
+        <gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2" gml:id="v_al_flurstueck.7ddfc306-5976-4e27-b1c2-1e8b3cf1a0b8.geom">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList>1022460.8327755 6250890.5987411 1022460.071642 6250883.3859031 1022458.3473637 6250867.01247 1022459.1060398 6250866.9497375 1022491.4101372 6250864.1464059 1022493.4404185 6250887.7642124 1022460.8327755 6250890.5987411</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </nora:geom>
+    </nora:v_al_flurstueck>
+  </wfs:member>
+</wfs:FeatureCollection>

@@ -1,0 +1,10 @@
+.git
+.idea
+.codex
+.agents
+target
+*.iml
+.mvn/wrapper/maven-wrapper.jar
+Dockerfile
+docker-compose.yml
+README.md
