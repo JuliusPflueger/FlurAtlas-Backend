@@ -24,7 +24,8 @@ class MarkingUseCaseTest {
     private final CurrentUserService currentUser = mock(CurrentUserService.class);
     private final AppUserRepository users = mock(AppUserRepository.class);
     private final GeoDataUseCase geodata = mock(GeoDataUseCase.class);
-    private final MarkingUseCase service = new MarkingUseCase(markings, currentUser, users, geodata);
+    private final LabelUseCase labels = mock(LabelUseCase.class);
+    private final MarkingUseCase service = new MarkingUseCase(markings, currentUser, users, geodata, labels);
     private final AppUserEntity owner = AppUserEntity.builder().id(1L).build();
     private final AppUserEntity other = AppUserEntity.builder().id(2L).build();
 
@@ -32,23 +33,33 @@ class MarkingUseCaseTest {
     void storesAuthoritativeMetadataAndScopesVersionedEditsAndDeletesToOwner() {
         var feature = feature(FeatureType.CADASTRAL_PARCEL, null, "137");
         when(geodata.feature(FeatureType.CADASTRAL_PARCEL, "official", null)).thenReturn(feature);
+        when(labels.group(1L,13L)).thenReturn(13L);
+        when(labels.tags(1L,java.util.Set.of(12L))).thenReturn(java.util.Set.of(12L));
         when(currentUser.getCurrentUser()).thenReturn(owner);
         when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
+        when(users.findByIdForUpdate(2L)).thenReturn(Optional.of(other));
         when(markings.saveAndFlush(any())).thenAnswer(invocation -> {
             LandMarkingEntity row = invocation.getArgument(0);
             row.setId(7L);
             return row;
         });
         var result = service.create(new MarkingUseCase.Create(FeatureType.CADASTRAL_PARCEL, "official",
-                null, MarkingStatus.OWNED, "private"));
+                null, MarkingStatus.OWNED, "private", "Orchard", 13L, java.util.Set.of(12L)));
         assertThat(result.feature()).isEqualTo(feature);
+        assertThat(result.displayName()).isEqualTo("Orchard");
+        assertThat(result.groupId()).isEqualTo(13L);
+        assertThat(result.tagIds()).containsExactly(12L);
         verify(markings).saveAndFlush(argThat(row -> row.getUserId() == 1L
                 && row.getAreaSquareMeters().compareTo(new BigDecimal("137")) == 0));
         var stored = row(FeatureType.CADASTRAL_PARCEL, null, MarkingStatus.OWNED, "137");
         when(markings.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(stored));
         when(markings.findByIdAndUserId(7L, 2L)).thenReturn(Optional.empty());
         var change = new MarkingUseCase.Change(MarkingStatus.LEASED, "updated", 0L);
-        assertThat(service.update(7L, change).note()).isEqualTo("updated");
+        var edited=service.update(7L,change);
+        assertThat(edited.note()).isEqualTo("updated");
+        assertThat(edited.displayName()).isEqualTo("Orchard");
+        assertThat(edited.groupId()).isEqualTo(13L);
+        assertThat(edited.tagIds()).containsExactly(12L);
         assertThatThrownBy(() -> service.delete(7L, 1)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
         when(currentUser.getCurrentUser()).thenReturn(other);
         assertThatThrownBy(() -> service.update(7L, change)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("404");
@@ -84,6 +95,9 @@ class MarkingUseCaseTest {
         row.setGeometrySnapshot(feature.geometry());
         row.setAreaSquareMeters(new BigDecimal(area));
         row.setStatus(status);
+        row.setDisplayName("Orchard");
+        row.setGroupId(13L);
+        row.setTagIds(new java.util.HashSet<>(java.util.Set.of(12L)));
         return row;
     }
 

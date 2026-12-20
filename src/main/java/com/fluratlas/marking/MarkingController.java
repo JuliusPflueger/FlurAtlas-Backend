@@ -11,6 +11,11 @@ import java.util.List;
 @RequiredArgsConstructor
 class MarkingController {
     private final MarkingUseCase markings;
+    private final ParcelReviewUseCase reviews;
+
+    @PostMapping("/markings/{id}/review")
+    ParcelReviewUseCase.Review review(@PathVariable Long id) { return reviews.check(id); }
+
 
     @GetMapping("/markings")
     List<MarkingUseCase.Marking> list() {

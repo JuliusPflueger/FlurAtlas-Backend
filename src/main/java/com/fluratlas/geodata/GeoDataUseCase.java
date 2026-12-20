@@ -104,13 +104,21 @@ public class GeoDataUseCase {
     }
 
     public LandFeature feature(FeatureType type, String id, Integer year) {
+        return loadFeature(type,id,year,false);
+    }
+
+    public LandFeature freshFeature(FeatureType type, String id, Integer year) {
+        return loadFeature(type,id,year,true);
+    }
+
+    private LandFeature loadFeature(FeatureType type, String id, Integer year, boolean fresh) {
         FieldDataset dataset = dataset(type, year);
         if (id == null || !id.matches("[A-Za-z0-9_.:-]{1,120}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid feature identifier");
         }
         String key = (type == FeatureType.CADASTRAL_PARCEL ? ALKIS : FIONA) + ":" + id + ":" + year;
         var cached = features.get(key);
-        if (cached != null) {
+        if (!fresh && cached != null) {
             return cached;
         }
         var query = query(dataset).queryParam("count", 2);

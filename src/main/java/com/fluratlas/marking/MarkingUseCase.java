@@ -24,12 +24,20 @@ class MarkingUseCase {
     private final AppUserRepository users;
     private final GeoDataUseCase geodata;
 
+    private final LabelUseCase labels;
+
     record Create(@NotNull FeatureType featureType, @NotBlank @Size(max = 120) String sourceFeatureId,
-                  Integer referenceYear, @NotNull MarkingStatus status, @NotNull @Size(max = 4000) String note) {}
+                  Integer referenceYear, @NotNull MarkingStatus status, @NotNull @Size(max = 4000) String note,
+                  @Size(max = 120) String displayName, Long groupId, @Size(max=20) Set<@NotNull Long> tagIds) {
+        Create(FeatureType type,String id,Integer year,MarkingStatus status,String note) { this(type,id,year,status,note,"",null,Set.of()); }
+    }
     record Change(@NotNull MarkingStatus status, @NotNull @Size(max = 4000) String note,
-                  @NotNull @PositiveOrZero Long version) {}
+                  @NotNull @PositiveOrZero Long version, @Size(max=120) String displayName,
+                  Long groupId, @Size(max=20) Set<@NotNull Long> tagIds) {
+        Change(MarkingStatus status,String note,Long version) { this(status,note,version,null,null,null); }
+    }
     record Marking(Long id, LandFeature feature, MarkingStatus status, String note,
-                   long version, Instant createdAt, Instant updatedAt) {}
+                   long version, Instant createdAt, Instant updatedAt, String displayName, Long groupId, Set<Long> tagIds) {}
     record Group(FeatureType featureType, Integer referenceYear) {}
     record Total(MarkingStatus status, long count, long unknownAreaCount, BigDecimal areaSquareMeters) {
         Total add(BigDecimal area) {
@@ -54,6 +62,9 @@ class MarkingUseCase {
         }
         var marking = new LandMarkingEntity();
         marking.setUserId(userId);
+        marking.setGroupId(labels.group(userId,request.groupId()));
+        marking.setTagIds(new HashSet<>(labels.tags(userId,request.tagIds())));
+        marking.setDisplayName(name(request.displayName()));
         marking.setFeatureType(feature.properties().featureType());
         marking.setSource(feature.properties().source());
         marking.setSourceFeatureId(feature.properties().sourceFeatureId());
@@ -68,7 +79,12 @@ class MarkingUseCase {
 
     @Transactional
     public Marking update(Long id, Change change) {
+        long user=userId();
+        users.findByIdForUpdate(user).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         var marking = find(id, change.version());
+        if (change.displayName()!=null) marking.setDisplayName(name(change.displayName()));
+        if (change.groupId()!=null) marking.setGroupId(labels.group(user,change.groupId()));
+        if (change.tagIds()!=null) marking.setTagIds(new HashSet<>(labels.tags(user,change.tagIds())));
         marking.setStatus(change.status());
         marking.setNote(change.note());
         return response(repository.saveAndFlush(marking));
@@ -100,6 +116,12 @@ class MarkingUseCase {
         }).toList();
     }
 
+    private String name(String value) {
+        String name=value==null ? "" : value.strip();
+        if (name.length()>120 || name.codePoints().anyMatch(Character::isISOControl)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return name;
+    }
+
     private Total empty(MarkingStatus status) {
         return new Total(status, 0, 0, BigDecimal.ZERO);
     }
@@ -119,6 +141,6 @@ class MarkingUseCase {
 
     private Marking response(LandMarkingEntity marking) {
         return new Marking(marking.getId(), new LandFeature(marking.getGeometrySnapshot(), marking.getMetadata()),
-                marking.getStatus(), marking.getNote(), marking.getVersion(), marking.getCreatedAt(), marking.getUpdatedAt());
+                marking.getStatus(), marking.getNote(), marking.getVersion(), marking.getCreatedAt(), marking.getUpdatedAt(), marking.getDisplayName(), marking.getGroupId(), Set.copyOf(marking.getTagIds()));
     }
 }

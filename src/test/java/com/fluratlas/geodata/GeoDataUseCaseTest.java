@@ -73,6 +73,24 @@ class GeoDataUseCaseTest {
                 .hasMessageContaining("DOCTYPE");
     }
 
+    @Test
+    void explicitReviewBypassesFeatureCacheAndDoesNotMaskMissingParcels() throws Exception {
+        byte[] response;
+        try (var stream=getClass().getResourceAsStream("/geodata/alkis-kornwestheim.xml")) { response=stream.readAllBytes(); }
+        var service=new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid",Map.of()));
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString())).thenReturn(response);
+            service.feature(FeatureType.CADASTRAL_PARCEL,"08113000006967000000",null);
+            service.feature(FeatureType.CADASTRAL_PARCEL,"08113000006967000000",null);
+            http.verify(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString()),org.mockito.Mockito.times(1));
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn("<wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\"/>".getBytes());
+            assertThatThrownBy(() -> service.freshFeature(FeatureType.CADASTRAL_PARCEL,"08113000006967000000",null))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("404");
+            http.verify(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString()),org.mockito.Mockito.times(2));
+        }
+    }
+
     private org.w3c.dom.Element fixture(String name) throws Exception {
         try (var stream = getClass().getResourceAsStream("/geodata/" + name)) {
             return WfsGeometryReader.document(stream.readAllBytes());

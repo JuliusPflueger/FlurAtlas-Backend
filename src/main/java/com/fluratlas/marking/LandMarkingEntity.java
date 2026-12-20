@@ -45,6 +45,15 @@ class LandMarkingEntity extends BaseEntity {
     private MarkingStatus status;
     @Column(nullable = false, length = 4000)
     private String note = "";
+    @Column(nullable = false, length = 120)
+    private String displayName = "";
+    @Column(nullable = false)
+    private Long groupId;
+    @ElementCollection
+    @org.hibernate.annotations.BatchSize(size = 100)
+    @CollectionTable(name = "land_marking_tag", joinColumns = @JoinColumn(name = "marking_id"))
+    @Column(name = "tag_id", nullable = false)
+    private java.util.Set<Long> tagIds = new java.util.HashSet<>();
     @Version
     private long version;
 }

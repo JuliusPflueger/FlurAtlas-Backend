@@ -24,6 +24,10 @@ public class AuthRateLimiter {
     private final ConcurrentHashMap<String, FixedWindow> windows = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanupAtMillis = new AtomicLong();
 
+    public void checkParcelReview(Long userId) {
+        check("parcel-review:" + userId, 20, Duration.ofMinutes(1));
+    }
+
     public void checkLoginAddress(String address) {
         check("login:ip:" + normalize(address), 30, Duration.ofMinutes(5));
     }

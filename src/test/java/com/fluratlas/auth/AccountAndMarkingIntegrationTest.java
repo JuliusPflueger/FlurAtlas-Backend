@@ -25,7 +25,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "app.jwt.secret=isolated-integration-test-signing-key-only")
+@SpringBootTest(properties = {"app.jwt.secret=isolated-integration-test-signing-key-only",
+        "app.auth.registration-enabled=true", "app.auth.email-verification-required=true"})
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "FLURATLAS_POSTGRES_TEST", matches = "true")
 class AccountAndMarkingIntegrationTest {
@@ -82,6 +83,52 @@ class AccountAndMarkingIntegrationTest {
         api.perform(get("/api/markings").header("Authorization", owner.access())).andExpect(status().isUnauthorized());
         api.perform(get("/api/markings").header("Authorization", other.access()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].note").value("Other"));
+    }
+
+    @Test
+    void privateOrganizationSurvivesLabelChangesAndRejectsForeignAssignments() throws Exception {
+        var owner=registerAndLogin(); var other=registerAndLogin();
+        String key="08113000006967000000";
+        var type=FeatureType.CADASTRAL_PARCEL;
+        when(geodata.feature(type,key,null)).thenReturn(new LandFeature(
+            json.readTree("{\"type\":\"Polygon\",\"coordinates\":[[[9,48],[9.1,48],[9.1,48.1],[9,48]]]}"),
+            new LandFeature.Properties(type,"lgl-bw-alkis",key,null,"6967","6967","0","District","Town",
+                new BigDecimal("137"),false,null,null,null,Instant.EPOCH)));
+        var group=createLabel(owner,"GROUP","Farm");
+        var target=createLabel(owner,"GROUP","Forest");
+        var tag=createLabel(owner,"TAG","Meadow");
+        api.perform(post("/api/labels").header("Authorization",owner.access()).contentType("application/json")
+            .content("{\"kind\":\"GROUP\",\"name\":\"farm\"}")).andExpect(status().isConflict());
+        long groupId=group.path("id").asLong(), targetId=target.path("id").asLong(), tagId=tag.path("id").asLong();
+        String request=json.writeValueAsString(Map.of("featureType",type,"sourceFeatureId",key,"status","OWNED",
+            "note","Private note","displayName","Apple orchard","groupId",groupId,"tagIds",java.util.List.of(tagId)));
+        api.perform(post("/api/markings").header("Authorization",other.access()).contentType("application/json").content(request))
+            .andExpect(status().isNotFound());
+        api.perform(patch("/api/labels/"+tagId).header("Authorization",other.access()).contentType("application/json")
+            .content("{\"name\":\"Hidden\",\"version\":0}")).andExpect(status().isNotFound());
+        api.perform(delete("/api/labels/"+groupId).header("Authorization",other.access()).param("version","0").param("replacement",Long.toString(targetId)))
+            .andExpect(status().isNotFound());
+        var created=api.perform(post("/api/markings").header("Authorization",owner.access()).contentType("application/json").content(request))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.displayName").value("Apple orchard"))
+            .andReturn().getResponse().getContentAsString();
+        long id=json.readTree(created).path("id").asLong();
+        api.perform(post("/api/markings/"+id+"/review").header("Authorization",other.access())).andExpect(status().isNotFound());
+        api.perform(delete("/api/labels/"+tagId).header("Authorization",owner.access()).param("version","0")).andExpect(status().isNoContent());
+        api.perform(delete("/api/labels/"+groupId).header("Authorization",owner.access()).param("version","0").param("replacement",Long.toString(targetId)))
+            .andExpect(status().isNoContent());
+        api.perform(get("/api/markings").header("Authorization",owner.access())).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].displayName").value("Apple orchard")).andExpect(jsonPath("$[0].note").value("Private note"))
+            .andExpect(jsonPath("$[0].groupId").value(targetId)).andExpect(jsonPath("$[0].tagIds").isEmpty())
+            .andExpect(jsonPath("$[0].version").value(2));
+        api.perform(patch("/api/markings/"+id).header("Authorization",owner.access()).contentType("application/json")
+            .content("{\"status\":\"OWNED\",\"note\":\"Old client\",\"version\":0}")).andExpect(status().isConflict());
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode createLabel(Session session,String kind,String name) throws Exception {
+        String response=api.perform(post("/api/labels").header("Authorization",session.access()).contentType("application/json")
+            .content(json.writeValueAsString(Map.of("kind",kind,"name",name))))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return json.readTree(response);
     }
 
     private Session registerAndLogin() throws Exception {
