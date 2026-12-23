@@ -33,8 +33,8 @@ class MarkingUseCase {
     }
     record Change(@NotNull MarkingStatus status, @NotNull @Size(max = 4000) String note,
                   @NotNull @PositiveOrZero Long version, @Size(max=120) String displayName,
-                  Long groupId, @Size(max=20) Set<@NotNull Long> tagIds) {
-        Change(MarkingStatus status,String note,Long version) { this(status,note,version,null,null,null); }
+                  Long groupId, @Size(max=20) Set<@NotNull Long> tagIds, boolean clearGroup) {
+        Change(MarkingStatus status,String note,Long version) { this(status,note,version,null,null,null,false); }
     }
     record Marking(Long id, LandFeature feature, MarkingStatus status, String note,
                    long version, Instant createdAt, Instant updatedAt, String displayName, Long groupId, Set<Long> tagIds) {}
@@ -83,7 +83,9 @@ class MarkingUseCase {
         users.findByIdForUpdate(user).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         var marking = find(id, change.version());
         if (change.displayName()!=null) marking.setDisplayName(name(change.displayName()));
-        if (change.groupId()!=null) marking.setGroupId(labels.group(user,change.groupId()));
+        if (change.clearGroup() && change.groupId()!=null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (change.clearGroup()) marking.setGroupId(null);
+        else if (change.groupId()!=null) marking.setGroupId(labels.group(user,change.groupId()));
         if (change.tagIds()!=null) marking.setTagIds(new HashSet<>(labels.tags(user,change.tagIds())));
         marking.setStatus(change.status());
         marking.setNote(change.note());

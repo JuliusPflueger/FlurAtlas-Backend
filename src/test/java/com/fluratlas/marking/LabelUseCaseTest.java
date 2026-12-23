@@ -44,13 +44,24 @@ class LabelUseCaseTest {
         var many=new HashSet<Long>(); for (long i=1;i<=21;i++) many.add(i);
         assertThatThrownBy(() -> service.tags(1L,many)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
     }
-    @Test void requiresAnotherOwnedGroupBeforeDeletingAndMovesMarkings() {
-        assertThatThrownBy(() -> service.delete(10L,0,null)).isInstanceOf(ResponseStatusException.class);
+    @Test void acceptsAnOptionalOwnedReplacementAndMovesMarkings() {
         assertThatThrownBy(() -> service.delete(10L,0,10L)).isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> service.delete(10L,0,999L)).isInstanceOf(ResponseStatusException.class).hasMessageContaining("404");
         service.delete(10L,0,11L);
         verify(jdbc).update(contains("set group_id=?"),eq(11L),eq(1L),eq(10L));
         verify(jdbc).update("delete from land_label where id=? and user_id=?",10L,1L);
+    }
+    @Test void leavesNewMarkingsUngroupedAndDoesNotCreateGroupsOnRead() {
+        assertThat(service.group(1L,null)).isNull();
+        assertThat(service.list()).isEmpty();
+        verify(jdbc,never()).queryForObject(anyString(),eq(Long.class),any(Object[].class));
+        verify(users,never()).findByIdForUpdate(anyLong());
+    }
+    @Test void deletingTheLastGroupRemovesAssignmentsAndKeepsMarkings() {
+        service.delete(10L,0,null);
+        verify(jdbc).update(contains("set group_id=?"),isNull(),eq(1L),eq(10L));
+        verify(jdbc).update("delete from land_label where id=? and user_id=?",10L,1L);
+        verify(jdbc,never()).update(contains("delete from land_marking where"),any(Object[].class));
     }
     @Test void detectsConcurrentLabelUpdatesAndDeletes() {
         assertThatThrownBy(() -> service.rename(10L,new LabelUseCase.Rename("Renamed",0))).isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");

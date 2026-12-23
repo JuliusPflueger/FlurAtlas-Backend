@@ -47,7 +47,7 @@ class LandMarkingEntity extends BaseEntity {
     private String note = "";
     @Column(nullable = false, length = 120)
     private String displayName = "";
-    @Column(nullable = false)
+    @Column
     private Long groupId;
     @ElementCollection
     @org.hibernate.annotations.BatchSize(size = 100)

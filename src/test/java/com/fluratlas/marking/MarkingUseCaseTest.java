@@ -70,6 +70,26 @@ class MarkingUseCaseTest {
     }
 
     @Test
+    void createsWithoutAGroupAndCanAssignAndRemoveAGroupLater() {
+        when(labels.group(1L,null)).thenReturn(null);
+        when(currentUser.getCurrentUser()).thenReturn(owner);
+        when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
+        when(geodata.feature(FeatureType.CADASTRAL_PARCEL,"official",null))
+                .thenReturn(feature(FeatureType.CADASTRAL_PARCEL,null,"137"));
+        when(markings.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        var created=service.create(new MarkingUseCase.Create(FeatureType.CADASTRAL_PARCEL,"official",null,MarkingStatus.OWNED,""));
+        assertThat(created.groupId()).isNull();
+        var stored=row(FeatureType.CADASTRAL_PARCEL,null,MarkingStatus.OWNED,"137");
+        stored.setGroupId(null);
+        when(markings.findByIdAndUserId(7L,1L)).thenReturn(Optional.of(stored));
+        when(labels.group(1L,13L)).thenReturn(13L);
+        assertThat(service.update(7L,new MarkingUseCase.Change(MarkingStatus.OWNED,"",0L,null,13L,null,false)).groupId()).isEqualTo(13L);
+        assertThat(service.update(7L,new MarkingUseCase.Change(MarkingStatus.OWNED,"",0L,null,null,null,true)).groupId()).isNull();
+        when(markings.findAllByUserIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(stored));
+        assertThat(service.list().getFirst().groupId()).isNull();
+    }
+
+    @Test
     void calculatesTotalsOnlyWithinFeatureTypeAndReferenceYear() {
         when(currentUser.getCurrentUser()).thenReturn(owner);
         when(markings.findAllByUserIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(

@@ -28,12 +28,9 @@ class LabelUseCase {
     private List<Label> labels(long user) {
         return repository.list(user);
     }
-    @Transactional
+    @Transactional(readOnly = true)
     public List<Label> list() {
-        long user=userId(); lock(user); ensureGroup(user); return labels(user);
-    }
-    private long ensureGroup(long user) {
-        return repository.firstGroup(user).orElseGet(() -> repository.insert(user,Kind.GROUP,"Allgemein"));
+        return labels(userId());
     }
     @Transactional
     public Label create(Create request) {
@@ -56,7 +53,7 @@ class LabelUseCase {
         var label=find(user,id);
         if (label.version()!=version) throw new ResponseStatusException(HttpStatus.CONFLICT);
         if (label.kind()==Kind.GROUP) {
-            if (replacement==null || replacement==id || find(user,replacement).kind()!=Kind.GROUP)
+            if (replacement!=null && (replacement==id || find(user,replacement).kind()!=Kind.GROUP))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Replacement group required");
             repository.moveGroup(user,id,replacement);
         } else {
@@ -64,8 +61,9 @@ class LabelUseCase {
         }
         repository.delete(user,id);
     }
-    long group(long user,Long id) {
-        long group=id==null ? ensureGroup(user) : id;
+    Long group(long user,Long id) {
+        if (id==null) return null;
+        long group=id;
         if (find(user,group).kind()!=Kind.GROUP) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         return group;
     }

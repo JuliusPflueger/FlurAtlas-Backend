@@ -22,10 +22,6 @@ class LandLabelRepository {
         return jdbc.query("select id,kind,name,version from land_label where user_id=? and id=?", MAPPER, user, id).stream().findFirst();
     }
 
-    Optional<Long> firstGroup(long user) {
-        return jdbc.queryForList("select id from land_label where user_id=? and kind='GROUP' order by id limit 1", Long.class, user).stream().findFirst();
-    }
-
     long insert(long user, LabelUseCase.Kind kind, String name) {
         return jdbc.queryForObject("insert into land_label(user_id,kind,name) values (?,?,?) returning id", Long.class, user, kind.name(), name);
     }
@@ -34,7 +30,7 @@ class LandLabelRepository {
         return jdbc.update("update land_label set name=?,version=version+1 where id=? and user_id=? and version=?", name, id, user, version) == 1;
     }
 
-    void moveGroup(long user, long id, long replacement) {
+    void moveGroup(long user, long id, Long replacement) {
         jdbc.update("update land_marking set group_id=?,version=version+1,updated_at=now() where user_id=? and group_id=?", replacement, user, id);
     }
 

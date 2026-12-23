@@ -52,6 +52,7 @@ class AccountAndMarkingIntegrationTest {
         var first = api.perform(post("/api/markings").header("Authorization", owner.access())
                         .contentType("application/json").content(create))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.feature.properties.areaSquareMeters").value(137))
+                .andExpect(jsonPath("$.groupId").isEmpty())
                 .andReturn();
         long id = json.readTree(first.getResponse().getContentAsString()).path("id").asLong();
         api.perform(post("/api/markings").header("Authorization", owner.access()).contentType("application/json").content(create))
@@ -120,6 +121,11 @@ class AccountAndMarkingIntegrationTest {
             .andExpect(jsonPath("$[0].displayName").value("Apple orchard")).andExpect(jsonPath("$[0].note").value("Private note"))
             .andExpect(jsonPath("$[0].groupId").value(targetId)).andExpect(jsonPath("$[0].tagIds").isEmpty())
             .andExpect(jsonPath("$[0].version").value(2));
+        api.perform(delete("/api/labels/"+targetId).header("Authorization",owner.access()).param("version","0"))
+            .andExpect(status().isNoContent());
+        api.perform(get("/api/markings").header("Authorization",owner.access())).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].groupId").isEmpty()).andExpect(jsonPath("$[0].version").value(3))
+            .andExpect(jsonPath("$[0].note").value("Private note"));
         api.perform(patch("/api/markings/"+id).header("Authorization",owner.access()).contentType("application/json")
             .content("{\"status\":\"OWNED\",\"note\":\"Old client\",\"version\":0}")).andExpect(status().isConflict());
     }
