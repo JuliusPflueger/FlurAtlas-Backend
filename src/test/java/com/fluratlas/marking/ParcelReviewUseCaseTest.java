@@ -25,7 +25,7 @@ class ParcelReviewUseCaseTest {
 
     private LandFeature feature(String geometry,String area) throws Exception {
         return new LandFeature(json.readTree(geometry),new LandFeature.Properties(FeatureType.CADASTRAL_PARCEL,
-            "lgl-bw-alkis","official",null,"12/3","12","3","District","Town",new BigDecimal(area),false,null,null,null,Instant.EPOCH));
+            "lgl-bw-alkis","official",null,"12/3","12","3","District","Town",new BigDecimal(area),false,null,null,null,Instant.EPOCH, null, null, null));
     }
     private static final String ORIGINAL="{\"type\":\"Polygon\",\"coordinates\":[[[9,48],[10,48],[10,49],[9,48]]]}";
     private LandMarkingEntity saved() throws Exception {

@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @RequestMapping("/api")
 public class GeoDataController {
     private final GeoDataUseCase geodata;
+    private final ParcelFieldsUseCase parcelFields;
     private final ObjectMapper json;
     private final String searchUrl;
     private final String searchAgent;
@@ -26,7 +27,7 @@ public class GeoDataController {
     private final AtomicLong lastSearch = new AtomicLong();
     private final PublicDataCache<String, List<Location>> locations = new PublicDataCache<>(256, 86400);
 
-    public GeoDataController(GeoDataUseCase geodata, ObjectMapper json,
+    public GeoDataController(GeoDataUseCase geodata, ParcelFieldsUseCase parcelFields, ObjectMapper json,
                              @Value("${geodata.search-url}") String searchUrl,
                              @Value("${geodata.search-agent}") String searchAgent,
                              @Value("${geodata.satellite-url}") String satellite,
@@ -34,6 +35,7 @@ public class GeoDataController {
                              @Value("${geodata.street-url}") String street,
                              @Value("${geodata.dop-url}") String dop) {
         this.geodata = geodata;
+        this.parcelFields = parcelFields;
         this.json = json;
         this.searchUrl = searchUrl;
         this.searchAgent = searchAgent;
@@ -58,6 +60,11 @@ public class GeoDataController {
     @GetMapping("/parcels/search")
     GeoDataUseCase.Collection parcelSearch(@RequestParam String municipality, @RequestParam String number) {
         return geodata.parcelSearch(municipality, number);
+    }
+
+    @GetMapping("/parcels/{id}/agricultural-fields")
+    ParcelFieldsUseCase.Result parcelFields(@PathVariable String id, @RequestParam int year) {
+        return parcelFields.find(id, year);
     }
 
     @GetMapping("/agricultural-fields")

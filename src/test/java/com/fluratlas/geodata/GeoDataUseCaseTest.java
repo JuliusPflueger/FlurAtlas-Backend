@@ -29,6 +29,7 @@ class GeoDataUseCaseTest {
         assertThat(feature.id()).isEqualTo("lgl-bw-alkis:08113000006967000000:null");
         assertThat(feature.properties().parcelNumber()).isEqualTo("6967");
         assertThat(feature.properties().municipality()).isEqualTo("Kornwestheim");
+        assertThat(feature.properties().cadastralDistrictNumber()).isEqualTo("1130");
         assertThat(feature.properties().areaSquareMeters()).isEqualByComparingTo("137");
         assertThat(feature.properties().areaEstimated()).isFalse();
         var point = feature.geometry().path("coordinates").get(0).get(0);
@@ -158,6 +159,33 @@ class GeoDataUseCaseTest {
         for (String id:new String[]{"0","00000","32768","999999","3831<script>"}) {
             assertThatThrownBy(() -> service.parcelSearch(id,"12105")).isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
         }
+    }
+
+    @Test
+    void readsFaktFieldsWhenPresentAndKeepsMissingValuesNull() throws Exception {
+        var member = WfsGeometryReader.descendants(fixture("fiona-2025-kornwestheim.xml"),
+                "v_fiona_flaecheninformation_2025").getFirst();
+        var dataset = new GeoDataUseCase.FieldDataset("https://example.invalid", "lw:v_fiona_flaecheninformation_2025",
+                "geo_id", "Antragsjahr", null, "Bezeichnung");
+        var original = GeoDataUseCase.normalize(member, dataset, FeatureType.AGRICULTURAL_FIELD, 2025, Instant.EPOCH);
+        assertThat(original.properties().cropCode()).isEqualTo("451");
+        assertThat(original.properties().landUse()).isEqualTo("Wiesen (einschl. Streuobstwiesen)");
+        assertThat(original.properties().faktCode()).isNull();
+        assertThat(original.properties().faktMeasure()).isNull();
+        // Clearly synthetic values enrich a test-only DOM; the recorded official fixture stays unchanged.
+        WfsGeometryReader.descendants(member, "FAKT-Code").getFirst().setTextContent(" TEST-FAKT ");
+        WfsGeometryReader.descendants(member, "FAKT-Massnahme").getFirst().setTextContent(" Testmaßnahme (Testdaten) ");
+        var enriched = GeoDataUseCase.normalize(member, dataset, FeatureType.AGRICULTURAL_FIELD, 2025, Instant.EPOCH);
+        assertThat(enriched.properties().faktCode()).isEqualTo("TEST-FAKT");
+        assertThat(enriched.properties().faktMeasure()).isEqualTo("Testmaßnahme (Testdaten)");
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules();
+        assertThat(mapper.readValue(mapper.writeValueAsString(enriched.properties()), LandFeature.Properties.class)).isEqualTo(enriched.properties());
+        var legacy = mapper.valueToTree(enriched.properties());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) legacy).remove(java.util.List.of("faktCode", "faktMeasure"));
+        var restored = mapper.treeToValue(legacy, LandFeature.Properties.class);
+        assertThat(restored.faktCode()).isNull();
+        assertThat(restored.faktMeasure()).isNull();
+        assertThat(restored.cropCode()).isEqualTo("451");
     }
 
     private org.w3c.dom.Element fixture(String name) throws Exception {

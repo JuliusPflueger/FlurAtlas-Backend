@@ -124,6 +124,6 @@ class MarkingUseCaseTest {
     private LandFeature feature(FeatureType type, Integer year, String area) {
         return new LandFeature(new ObjectMapper().createObjectNode().put("type", "Polygon"),
                 new LandFeature.Properties(type, "source", "official", year, null, null, null, null,
-                        null, new BigDecimal(area), false, null, null, null, Instant.EPOCH));
+                        null, new BigDecimal(area), false, null, null, null, Instant.EPOCH, null, null, null));
     }
 }

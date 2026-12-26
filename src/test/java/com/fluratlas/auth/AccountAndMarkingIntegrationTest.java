@@ -46,7 +46,7 @@ class AccountAndMarkingIntegrationTest {
                         {"type":"Polygon","coordinates":[[[9.18,48.86],[9.181,48.86],[9.181,48.861],[9.18,48.86]]]}
                         """),
                 new LandFeature.Properties(type, "lgl-bw-alkis", key, null, "6967", "6967", "0",
-                        "Kornwestheim", "Kornwestheim", new BigDecimal("137"), false, null, null, null, Instant.now())));
+                        "Kornwestheim", "Kornwestheim", new BigDecimal("137"), false, null, null, null, Instant.now(), null, null, null)));
         var create = json.writeValueAsString(Map.of("featureType", type, "sourceFeatureId", key, "status", "OWNED", "note", "Private"));
         api.perform(get("/api/markings")).andExpect(status().isUnauthorized());
         var first = api.perform(post("/api/markings").header("Authorization", owner.access())
@@ -94,7 +94,7 @@ class AccountAndMarkingIntegrationTest {
         when(geodata.feature(type,key,null)).thenReturn(new LandFeature(
             json.readTree("{\"type\":\"Polygon\",\"coordinates\":[[[9,48],[9.1,48],[9.1,48.1],[9,48]]]}"),
             new LandFeature.Properties(type,"lgl-bw-alkis",key,null,"6967","6967","0","District","Town",
-                new BigDecimal("137"),false,null,null,null,Instant.EPOCH)));
+                new BigDecimal("137"),false,null,null,null,Instant.EPOCH, null, null, null)));
         var group=createLabel(owner,"GROUP","Farm");
         var target=createLabel(owner,"GROUP","Forest");
         var tag=createLabel(owner,"TAG","Meadow");

@@ -252,7 +252,9 @@ public class GeoDataUseCase {
                 parcel ? value(member, "zaehler") : null, parcel ? value(member, "nenner") : null,
                 parcel ? value(member, "gemarkung_name") : null, parcel ? value(member, "gemeinde_name") : null,
                 sqm, estimated, value(member, dataset.landUseField()), parcel ? null : value(member, "NC"),
-                parcel ? null : value(member, "Kulturartengruppe"), now);
+                parcel ? null : value(member, "Kulturartengruppe"), now,
+                parcel ? null : value(member, "FAKT-Code"), parcel ? null : value(member, "FAKT-Massnahme"),
+                parcel ? value(member, "gemarkung_id") : null);
         return new LandFeature(geometry, properties);
     }
 

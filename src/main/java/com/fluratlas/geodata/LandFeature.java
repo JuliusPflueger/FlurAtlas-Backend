@@ -15,5 +15,5 @@ public record LandFeature(String type, String id, JsonNode geometry, Properties 
     public record Properties(FeatureType featureType, String source, String sourceFeatureId, Integer referenceYear,
                              String parcelNumber, String numerator, String denominator, String cadastralDistrict,
                              String municipality, BigDecimal areaSquareMeters, boolean areaEstimated, String landUse, String cropCode,
-                             String cropGroup, Instant sourceRetrievedAt) {}
+                             String cropGroup, Instant sourceRetrievedAt, String faktCode, String faktMeasure, String cadastralDistrictNumber) {}
 }
