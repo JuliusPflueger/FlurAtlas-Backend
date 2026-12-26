@@ -13,6 +13,7 @@ import org.w3c.dom.Element;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
@@ -26,6 +27,7 @@ public class GeoDataUseCase {
     private static final String FIONA = "mlr-bw-fiona";
     private final Settings settings;
     private final PublicDataCache<ViewportKey, Collection> viewports = new PublicDataCache<>(16, 45);
+    private final PublicDataCache<ParcelSearchKey, Collection> parcelSearches = new PublicDataCache<>(128, 300);
     private final Semaphore requests = new Semaphore(4);
     private final PublicDataCache<String, LandFeature> features = new PublicDataCache<>(4000, 300);
 
@@ -34,6 +36,7 @@ public class GeoDataUseCase {
     }
 
     private record ViewportKey(FeatureType type, Integer year, BoundingBox bounds) {}
+    private record ParcelSearchKey(String area, String number) {}
 
     public record Collection(String type, List<LandFeature> features, boolean truncated) {
         Collection(List<LandFeature> features, boolean truncated) {
@@ -128,16 +131,31 @@ public class GeoDataUseCase {
     }
 
     public Collection parcelSearch(String municipality, String parcelNumber) {
-        if (!municipality.matches("[\\p{L}\\p{M} .()'-]{2,100}") || !parcelNumber.matches("[0-9]{1,10}(/[0-9]{1,10})?")) {
+        String area = municipality == null ? "" : municipality.strip();
+        String number = parcelNumber == null ? "" : parcelNumber.strip();
+        boolean districtId = area.matches("[0-9]{1,5}");
+        if ((!districtId && !area.matches("[\\p{L}\\p{M} .()'-]{2,100}"))
+                || !number.matches("[0-9]{1,10}(/[0-9]{1,10})?")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid parcel search");
         }
+        if (districtId) {
+            int id = Integer.parseInt(area);
+            if (id < 1 || id > Short.MAX_VALUE) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid cadastral district number");
+            // gemarkung_id is xsd:short; normalize this numeric key only, never the official parcel identifier.
+            area = Integer.toString(id);
+        }
+        var key = new ParcelSearchKey(area, number);
+        var cached = parcelSearches.get(key);
+        if (cached != null) return cached;
         var dataset = dataset(FeatureType.CADASTRAL_PARCEL, null);
         var query = query(dataset).queryParam("count", 30);
-        filter(query, dataset, null, "<fes:And><fes:Or>" + equalsField("gemeinde_name", municipality)
-                + equalsField("gemarkung_name", municipality) + "</fes:Or>"
-                + equalsField("flurstueckstext", parcelNumber) + "</fes:And>");
-        var found = read(query, dataset, FeatureType.CADASTRAL_PARCEL, null);
-        return new Collection(found, found.size() >= 30);
+        String scope = districtId ? equalsField("gemarkung_id", area)
+                : "<fes:Or>" + equalsField("gemeinde_name", area) + equalsField("gemarkung_name", area) + "</fes:Or>";
+        filter(query, dataset, null, "<fes:And>" + scope + equalsField("flurstueckstext", number) + "</fes:And>");
+        var found = read(query, dataset, FeatureType.CADASTRAL_PARCEL, null, Duration.ofSeconds(15));
+        var result = new Collection(found, found.size() >= 30);
+        parcelSearches.put(key, result);
+        return result;
     }
 
     private FieldDataset dataset(FeatureType type, Integer year) {
@@ -172,11 +190,16 @@ public class GeoDataUseCase {
     }
 
     private List<LandFeature> read(UriComponentsBuilder query, FieldDataset dataset, FeatureType type, Integer year) {
+        return read(query, dataset, type, year, null);
+    }
+
+    private List<LandFeature> read(UriComponentsBuilder query, FieldDataset dataset, FeatureType type, Integer year, Duration timeout) {
         if (!requests.tryAcquire()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
         }
         try {
-            var response = PublicHttp.get(query.encode().buildAndExpand(Map.of()).toUri(), "FlurAtlas");
+            var uri = query.encode().buildAndExpand(Map.of()).toUri();
+            var response = timeout == null ? PublicHttp.get(uri, "FlurAtlas") : PublicHttp.get(uri, "FlurAtlas", timeout);
             var root = WfsGeometryReader.document(response);
             if (!"FeatureCollection".equals(root.getLocalName())) {
                 throw new IllegalArgumentException("Unexpected WFS response");
@@ -193,7 +216,11 @@ public class GeoDataUseCase {
             }
             return normalized;
         } catch (Exception exception) {
-            log.warn("WFS request failed ({})", exception.getClass().getSimpleName());
+            var cause = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(exception);
+            log.warn("WFS request failed ({}, cause {})", exception.getClass().getSimpleName(), cause.getClass().getSimpleName());
+            if (cause instanceof java.net.SocketTimeoutException || cause instanceof java.net.http.HttpTimeoutException) {
+                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Public geodata request timed out");
+            }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Public geodata temporarily unavailable");
         } finally {
             requests.release();

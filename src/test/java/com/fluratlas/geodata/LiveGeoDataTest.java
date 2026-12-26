@@ -9,6 +9,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfEnvironmentVariable(named = "FLURATLAS_LIVE_GEODATA", matches = "true")
 class LiveGeoDataTest {
     @Test
+    void findsBalgParcelByDistrictAndMunicipality() {
+        var service = new GeoDataUseCase(new GeoDataUseCase.Settings(
+                "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS", Map.of()));
+        for (String name : new String[]{"Balg", "Baden-Baden", "3831", "03831"}) {
+            assertThat(service.parcelSearch(name, "12105").features()).anySatisfy(feature ->
+                    assertThat(feature.properties().sourceFeatureId()).isEqualTo("08383100012105000000"));
+        }
+    }
+
+    @Test
     void readsAndSearchesLiveParcels() {
         var service = new GeoDataUseCase(new GeoDataUseCase.Settings(
                 "https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS", Map.of()));

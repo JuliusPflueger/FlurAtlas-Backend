@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:nora="http://nora-prod.lgl.bwl.de/nora" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" numberMatched="1" numberReturned="1" timeStamp="2026-12-26T12:38:12.099Z" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS/schemas/wfs/2.0/wfs.xsd http://nora-prod.lgl.bwl.de/nora https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS?service=WFS&amp;version=2.0.0&amp;request=DescribeFeatureType&amp;typeName=nora%3Av_al_flurstueck http://www.opengis.net/gml/3.2 https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS/schemas/gml/3.2.1/gml.xsd">
+  <wfs:boundedBy>
+    <gml:Envelope srsDimension="2" srsName="http://www.opengis.net/gml/srs/epsg.xml#3857">
+      <gml:lowerCorner>915036.6309161 6237738.8347506</gml:lowerCorner>
+      <gml:upperCorner>915084.1820652 6237783.8963881</gml:upperCorner>
+    </gml:Envelope>
+  </wfs:boundedBy>
+  <wfs:member>
+    <nora:v_al_flurstueck gml:id="v_al_flurstueck.5fef48af-20c6-4619-9cf6-b0aa71f4afb9">
+      <gml:boundedBy>
+        <gml:Envelope srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2">
+          <gml:lowerCorner>915036.6309161 6237738.8347506</gml:lowerCorner>
+          <gml:upperCorner>915084.1820652 6237783.8963881</gml:upperCorner>
+        </gml:Envelope>
+      </gml:boundedBy>
+      <nora:gml_id>DEBWL001000gCbjv</nora:gml_id>
+      <nora:flurstueckskennzeichen>08383100012105000000</nora:flurstueckskennzeichen>
+      <nora:gemarkung_id>3831</nora:gemarkung_id>
+      <nora:gemarkung_name>Balg</nora:gemarkung_name>
+      <nora:flurnummer>0</nora:flurnummer>
+      <nora:zaehler>12105</nora:zaehler>
+      <nora:nenner>0</nora:nenner>
+      <nora:folgenummer>0</nora:folgenummer>
+      <nora:flurstueckstext>12105</nora:flurstueckstext>
+      <nora:amtliche_flaeche>214</nora:amtliche_flaeche>
+      <nora:gemeinde_id>8211000</nora:gemeinde_id>
+      <nora:gemeinde_name>Baden-Baden</nora:gemeinde_name>
+      <nora:ist_gebucht>DEBWL001000gDIlJ</nora:ist_gebucht>
+      <nora:vorgaenger>DEBWL001000gCbjv</nora:vorgaenger>
+      <nora:beginn>2021-05-20T11:44:03Z</nora:beginn>
+      <nora:geom>
+        <gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#3857" srsDimension="2" gml:id="v_al_flurstueck.5fef48af-20c6-4619-9cf6-b0aa71f4afb9.geom">
+          <gml:exterior>
+            <gml:LinearRing>
+              <gml:posList>915036.6309161 6237744.6761978 915042.0093805 6237738.8347506 915065.6865187 6237763.3182018 915076.5200474 6237772.335293 915082.191692 6237779.3388803 915084.1820652 6237781.7909505 915074.6139401 6237783.8963881 915071.8242467 6237781.0713624 915059.4979263 6237768.3610808 915036.6309161 6237744.6761978</gml:posList>
+            </gml:LinearRing>
+          </gml:exterior>
+        </gml:Polygon>
+      </nora:geom>
+    </nora:v_al_flurstueck>
+  </wfs:member>
+</wfs:FeatureCollection>

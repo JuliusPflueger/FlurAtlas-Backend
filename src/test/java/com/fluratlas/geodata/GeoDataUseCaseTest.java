@@ -91,6 +91,75 @@ class GeoDataUseCaseTest {
         }
     }
 
+    @Test
+    void findsRecordedBalgParcelWithBothSearchFieldsAndDedicatedTimeout() throws Exception {
+        byte[] response;
+        try (var stream=getClass().getResourceAsStream("/geodata/alkis-balg-search.xml")) { response=stream.readAllBytes(); }
+        var service=new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid",Map.of()));
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.eq("FlurAtlas"),
+                org.mockito.ArgumentMatchers.eq(java.time.Duration.ofSeconds(15)))).thenReturn(response);
+            for (String municipality:new String[]{"Balg","Baden-Baden"}) {
+                var result=service.parcelSearch(municipality,"12105");
+                assertThat(result.features()).hasSize(1);
+                assertThat(result.features().getFirst().properties().sourceFeatureId()).isEqualTo("08383100012105000000");
+                assertThat(result.features().getFirst().properties().municipality()).isEqualTo("Baden-Baden");
+                assertThat(result.features().getFirst().properties().cadastralDistrict()).isEqualTo("Balg");
+                http.verify(() -> PublicHttp.get(org.mockito.ArgumentMatchers.argThat(uri ->
+                    uri.getQuery().contains("<fes:Literal>"+municipality+"</fes:Literal>")
+                    && uri.getQuery().contains("<fes:Literal>12105</fes:Literal>")),
+                    org.mockito.ArgumentMatchers.eq("FlurAtlas"),org.mockito.ArgumentMatchers.eq(java.time.Duration.ofSeconds(15))));
+            }
+            http.verify(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString()),org.mockito.Mockito.never());
+        }
+    }
+
+    @Test
+    void distinguishesSearchTimeoutFromEmptyResultsAndProviderErrors() {
+        var service=new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid",Map.of()));
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class)))
+                .thenReturn("<wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\"/>".getBytes());
+            assertThat(service.parcelSearch("Balg","999999").features()).isEmpty();
+        }
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class)))
+                .thenThrow(new org.springframework.web.client.ResourceAccessException("Timed out",new java.net.SocketTimeoutException()));
+            assertThatThrownBy(() -> service.parcelSearch("Balg","12105"))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("504");
+        }
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class))).thenReturn("<ExceptionReport/>".getBytes());
+            assertThatThrownBy(() -> service.parcelSearch("Balg","12105"))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("502");
+        }
+    }
+
+    @Test
+    void searchesByNumericDistrictAndCachesEquivalentLeadingZeroInput() throws Exception {
+        byte[] response;
+        try (var stream=getClass().getResourceAsStream("/geodata/alkis-balg-search.xml")) { response=stream.readAllBytes(); }
+        var service=new GeoDataUseCase(new GeoDataUseCase.Settings("https://example.invalid",Map.of()));
+        try (var http=org.mockito.Mockito.mockStatic(PublicHttp.class)) {
+            http.when(() -> PublicHttp.get(org.mockito.ArgumentMatchers.any(),org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class))).thenReturn(response);
+            for (String id:new String[]{"3831","03831"," 3831 "}) {
+                assertThat(service.parcelSearch(id,"12105").features().getFirst().properties().sourceFeatureId())
+                    .isEqualTo("08383100012105000000");
+            }
+            http.verify(() -> PublicHttp.get(org.mockito.ArgumentMatchers.argThat(uri ->
+                uri.getQuery().contains("<fes:ValueReference>gemarkung_id</fes:ValueReference><fes:Literal>3831</fes:Literal>")
+                && !uri.getQuery().contains("<fes:Or>")),org.mockito.ArgumentMatchers.eq("FlurAtlas"),
+                org.mockito.ArgumentMatchers.eq(java.time.Duration.ofSeconds(15))),org.mockito.Mockito.times(1));
+        }
+        for (String id:new String[]{"0","00000","32768","999999","3831<script>"}) {
+            assertThatThrownBy(() -> service.parcelSearch(id,"12105")).isInstanceOf(ResponseStatusException.class).hasMessageContaining("400");
+        }
+    }
+
     private org.w3c.dom.Element fixture(String name) throws Exception {
         try (var stream = getClass().getResourceAsStream("/geodata/" + name)) {
             return WfsGeometryReader.document(stream.readAllBytes());
